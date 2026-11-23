@@ -111,6 +111,24 @@ For a bare React Native app, make the equivalent native changes:
 
 Rebuild the native app after changing either configuration. A JavaScript reload is not enough.
 
+### iOS audio session
+
+The host app must give libwebrtc a playback-only audio session before it connects: set
+`RTCAudioSessionConfiguration.setWebRTC(...)` to category `.playback` and mode `.spokenAudio` from
+native code. libwebrtc defaults to `.playAndRecord` / `.voiceChat` and applies it when its audio unit
+starts, even for a receive-only connection. That is a recording category, and iOS terminates an app
+that opens the microphone route without `NSMicrophoneUsageDescription`. This SDK does not change the
+session itself. In MSD One the `interpretation-audio-session` module in phoneAppReact does this.
+
+While a PCM fallback context is open, the SDK keeps a silent oscillator running through a zero gain so
+iOS does not suspend a locked app between segments. It plays nothing audible.
+
+## Tests
+
+`npm test` compiles the sources and `test/` with `tsconfig.test.json` and runs them with `node:test`
+(Node 22.3 or later; it uses `--experimental-test-module-mocks`). The native modules are replaced with
+fakes, so no device is needed.
+
 ## Hook for a custom interface
 
 ```tsx
