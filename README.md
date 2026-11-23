@@ -64,7 +64,11 @@ handoffs. Setting it to `false` hides and suppresses caption callbacks; it does 
 transport because that same transport discovers restricted-network audio segments.
 
 `playInBackground={true}` keeps interpretation audio active while the app is backgrounded or the
-phone is locked. `showCaptionsOnLockScreen={true}` publishes partial and final captions through iOS
+phone is locked. `lockScreenControls={true}` adds play/pause to that lock-screen card and Android
+notification. Pausing silences the stream but keeps the connection, so resuming is instant and
+picks up at the live point; nothing is buffered while paused. The hook exposes `paused`, `pause()`
+and `resume()`, and the client reports every change through `onPausedChange`, including a pause
+made from the lock screen. `showCaptionsOnLockScreen={true}` publishes partial and final captions through iOS
 Now Playing and Android's media notification; it implicitly keeps the background media session
 active. Both background options default to `false` because captions may contain sensitive content.
 
@@ -107,6 +111,24 @@ For a bare React Native app, make the equivalent native changes:
 
 Rebuild the native app after changing either configuration. A JavaScript reload is not enough.
 
+### iOS audio session
+
+The host app must give libwebrtc a playback-only audio session before it connects: set
+`RTCAudioSessionConfiguration.setWebRTC(...)` to category `.playback` and mode `.spokenAudio` from
+native code. libwebrtc defaults to `.playAndRecord` / `.voiceChat` and applies it when its audio unit
+starts, even for a receive-only connection. That is a recording category, and iOS terminates an app
+that opens the microphone route without `NSMicrophoneUsageDescription`. This SDK does not change the
+session itself. In MSD One the `interpretation-audio-session` module in phoneAppReact does this.
+
+While a PCM fallback context is open, the SDK keeps a silent oscillator running through a zero gain so
+iOS does not suspend a locked app between segments. It plays nothing audible.
+
+## Tests
+
+`npm test` compiles the sources and `test/` with `tsconfig.test.json` and runs them with `node:test`
+(Node 22.3 or later; it uses `--experimental-test-module-mocks`). The native modules are replaced with
+fakes, so no device is needed.
+
 ## Hook for a custom interface
 
 ```tsx
@@ -126,7 +148,7 @@ await player.connect(accessCode, languages[0].code);
 ```
 
 The hook exposes `getMeeting`, `getAvailableLanguages`, `languages`, `captions`, `state`,
-`transport`, `setMuted`, `setVolume`, `wake`, and `disconnect`. Call `wake()` when the app receives
+`transport`, `paused`, `pause`, `resume`, `setMuted`, `setVolume`, `wake`, and `disconnect`. Call `wake()` when the app receives
 a network-recovery signal or returns to the foreground.
 
 ## Headless client
