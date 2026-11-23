@@ -12,6 +12,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test --experimental-test-module-mocks \".test-dist/test/**/*.test.js\"",
     "verify:opus": "node --no-warnings --experimental-strip-types scripts/verify-opus.mjs",
     "prepack": "npm run build"
   },
@@ -42,6 +43,7 @@
     "react-native-sse": "^1.2.1"
   },
   "devDependencies": {
+    "@types/node": "26.6.3",
     "@types/pako": "^2.0.4",
     "@types/react": "^19.1.16",
     "react": "^19.1.1",
